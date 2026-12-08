@@ -1,0 +1,26 @@
+:root {
+  --mc-bg: #fbf7f4;
+  --mc-surface: #ffffff;
+  --mc-ink: #2a2330;
+  --mc-muted: #6b6270;
+  --mc-line: #eadfe0;
+
+  --mc-primary: #a8325e;
+  --mc-primary-dark: #832447;
+  --mc-primary-soft: #f8e6ed;
+
+  --mc-teal: #2f7f79;
+  --mc-teal-ink: #1d5f5a;
+  --mc-teal-soft: #e0f1ef;
+  --mc-amber: #9a5b00;
+  --mc-amber-soft: #fdf0d5;
+  --mc-red: #b3261e;
+  --mc-red-soft: #fbe4e2;
+
+  --mc-radius: 16px;
+  --mc-radius-sm: 10px;
+  --mc-shadow: 0 1px 2px rgba(42, 35, 48, 0.06), 0 8px 24px rgba(42, 35, 48, 0.06);
+
+  --mc-font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mc-font-display: "Fraunces", Georgia, serif;
+}
