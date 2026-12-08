@@ -33,6 +33,7 @@ export default function Navbar() {
             <>
               <NavLink to="/dashboard">My journey</NavLink>
               <NavLink to="/appointments">Appointments</NavLink>
+              <NavLink to="/fund">Delivery fund</NavLink>
               <NavLink to="/danger-check">Danger signs</NavLink>
             </>
           )}

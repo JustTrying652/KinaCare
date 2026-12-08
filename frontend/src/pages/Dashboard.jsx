@@ -145,6 +145,9 @@ export default function Dashboard() {
               <Link to="/danger-check" className="mc-btn mc-btn-light mc-btn-sm">
                 Check danger signs
               </Link>
+              <Link to="/fund" className="mc-btn mc-btn-light mc-btn-sm">
+                Delivery fund
+              </Link>
               <button className="mc-btn mc-btn-light mc-btn-sm" onClick={() => setEditing(true)}>
                 Change dates
               </button>

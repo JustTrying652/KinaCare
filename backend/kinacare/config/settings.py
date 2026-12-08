@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     "pregnancy",
     "facilities",
     "appointments",
+    "payments",
 ]
 
 MIDDLEWARE = [
@@ -91,6 +92,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
     ),
+    "DEFAULT_THROTTLE_RATES": {"contribute": "6/min"},
 }
 
 SIMPLE_JWT = {
@@ -103,10 +105,13 @@ CORS_ALLOWED_ORIGINS = os.getenv(
     "CORS_ALLOWED_ORIGINS", "http://localhost:5173"
 ).split(",")
 
-# --- M-Pesa Daraja (used from the payments app later) ---
-MPESA_ENVIRONMENT = os.getenv("MPESA_ENVIRONMENT", "sandbox")
+# --- M-Pesa Daraja ---
+MPESA_ENVIRONMENT = os.getenv("MPESA_ENVIRONMENT", "sandbox")  # "sandbox" or "production"
 MPESA_CONSUMER_KEY = os.getenv("MPESA_CONSUMER_KEY")
 MPESA_CONSUMER_SECRET = os.getenv("MPESA_CONSUMER_SECRET")
 MPESA_SHORTCODE = os.getenv("MPESA_SHORTCODE")
 MPESA_PASSKEY = os.getenv("MPESA_PASSKEY")
-MPESA_CALLBACK_URL = os.getenv("MPESA_CALLBACK_URL")
+# Public HTTPS address of this server (your tunnel), no trailing slash.
+MPESA_CALLBACK_BASE_URL = os.getenv("MPESA_CALLBACK_BASE_URL", "")
+# Random string put in the callback URL so only Safaricom's address is accepted.
+MPESA_CALLBACK_SECRET = os.getenv("MPESA_CALLBACK_SECRET", "")

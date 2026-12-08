@@ -22,3 +22,7 @@ export function addDaysISO(days) {
 export function formatTime(value) {
   return value ? value.slice(0, 5) : "";
 }
+
+export function formatKES(amount) {
+  return `KSh ${Number(amount || 0).toLocaleString("en-KE")}`;
+}

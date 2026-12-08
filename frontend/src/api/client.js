@@ -142,4 +142,18 @@ export const api = {
   proposeAppointment: (id, date, time) => post(`/appointments/${id}/propose/`, { date, time }),
   acceptProposal: (id) => post(`/appointments/${id}/accept/`, {}),
   rejectProposal: (id) => post(`/appointments/${id}/reject/`, {}),
+
+  // payments (Delivery Fund)
+  getFund: () => request("/payments/fund/"),
+  saveFund: (goalAmount, exists) =>
+    request("/payments/fund/", {
+      method: exists ? "PATCH" : "POST",
+      body: { goal_amount: goalAmount },
+    }),
+  getFundTransactions: () => request("/payments/fund/transactions/"),
+  getPublicFund: (token) => request(`/payments/public/${token}/`, { auth: false }),
+  contribute: (token, payload) =>
+    request(`/payments/public/${token}/contribute/`, { method: "POST", body: payload, auth: false }),
+  contributionStatus: (token, checkoutId) =>
+    request(`/payments/public/${token}/status/${checkoutId}/`, { auth: false }),
 };
