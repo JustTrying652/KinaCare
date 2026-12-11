@@ -6,14 +6,19 @@ from .models import User
 
 
 class UserSerializer(serializers.ModelSerializer):
+    facility_name = serializers.SerializerMethodField()
+
     class Meta:
         model = User
         fields = [
             "id", "username", "email", "first_name",
-            "last_name", "phone_number", "role",
+            "last_name", "phone_number", "role", "facility_name",
         ]
         read_only_fields = ["id", "username", "role"]
 
+    def get_facility_name(self, obj):
+        staff = getattr(obj, "facility_staff", None)
+        return staff.facility.name if staff else None
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, min_length=8)

@@ -55,7 +55,9 @@ def suggest_free_dates(facility, after, count=3, horizon=14):
 
 
 def visible_appointments(user):
-    queryset = Appointment.objects.select_related("facility", "mother")
+    queryset = Appointment.objects.select_related(
+        "facility", "mother", "mother__pregnancy", "anc_contact"
+    )
     if user.role == "mother":
         return queryset.filter(mother=user)
     if user.role == "provider":

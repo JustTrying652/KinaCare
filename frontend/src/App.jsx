@@ -1,6 +1,7 @@
 import { Link, Route, Routes } from "react-router-dom";
-import Navbar from "./components/Navbar";
+import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
+import PublicLayout from "./components/PublicLayout";
 import Appointments from "./pages/Appointments";
 import BookAppointment from "./pages/BookAppointment";
 import Dashboard from "./pages/Dashboard";
@@ -24,44 +25,32 @@ function NotFound() {
   );
 }
 
-function Footer() {
-  return (
-    <footer className="mc-footer">
-      <div className="container">
-        MamaCare is a demo built with sample data. It does not replace a health worker. If you
-        are worried about your health or your baby, go to a health facility.
-      </div>
-    </footer>
-  );
-}
-
 export default function App() {
   return (
-    <>
-      <Navbar />
-      <main>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/fund/:token" element={<PublicFund />} />
+    <Routes>
+      <Route element={<PublicLayout />}>
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/fund/:token" element={<PublicFund />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
 
-          <Route element={<ProtectedRoute roles={["mother"]} />}>
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/appointments" element={<Appointments />} />
-            <Route path="/appointments/new" element={<BookAppointment />} />
-            <Route path="/danger-check" element={<DangerCheck />} />
-            <Route path="/fund" element={<DeliveryFund />} />
-          </Route>
+      <Route element={<ProtectedRoute roles={["mother"]} />}>
+        <Route element={<AppLayout />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/appointments" element={<Appointments />} />
+          <Route path="/appointments/new" element={<BookAppointment />} />
+          <Route path="/danger-check" element={<DangerCheck />} />
+          <Route path="/fund" element={<DeliveryFund />} />
+        </Route>
+      </Route>
 
-          <Route element={<ProtectedRoute roles={["provider", "admin"]} />}>
-            <Route path="/provider" element={<ProviderWorkspace />} />
-          </Route>
-
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </main>
-      <Footer />
-    </>
+      <Route element={<ProtectedRoute roles={["provider", "admin"]} />}>
+        <Route element={<AppLayout />}>
+          <Route path="/provider" element={<ProviderWorkspace />} />
+        </Route>
+      </Route>
+    </Routes>
   );
 }

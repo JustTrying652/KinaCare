@@ -4,6 +4,7 @@ import { api } from "../api/client";
 import Alert from "../components/Alert";
 import Chip from "../components/Chip";
 import DueDateForm from "../components/DueDateForm";
+import Icon from "../components/Icon";
 import Loader from "../components/Loader";
 import { useAuth } from "../context/AuthContext";
 import { formatDate, todayISO } from "../utils/format";
@@ -13,7 +14,7 @@ const TRIMESTERS = ["", "First", "Second", "Third"];
 const STATUS = {
   attended: { label: "Attended", tone: "teal" },
   due_now: { label: "Due now", tone: "amber" },
-  overdue: { label: "Overdue", tone: "red" },
+  overdue: { label: "Overdue", tone: "amber" },
   upcoming: { label: "Upcoming", tone: "" },
 };
 
@@ -100,7 +101,7 @@ export default function Dashboard() {
       ) : (
         <>
           <section className="mc-journey" aria-label="Pregnancy progress">
-            <p className="mc-eyebrow">{TRIMESTERS[profile.trimester]} trimester</p>
+            <p className="mc-eyebrow">{TRIMESTERS[profile.trimester]} trimester · Pregnancy tracker</p>
             <div className="mc-journey-week">
               Week {weeks}
               <small>+ {days} days</small>
@@ -117,91 +118,105 @@ export default function Dashboard() {
               <span style={{ width: `${progress}%` }} />
             </div>
             <p className="mc-journey-meta">
-              Due {formatDate(profile.due_date)} · {dueText}
+              {weeks} weeks completed · Due {formatDate(profile.due_date)} · {dueText}
             </p>
 
-            {next && (
+            {next ? (
               <div className="mc-journey-next">
                 <div>
                   <strong>Next: visit {next.number}</strong>
-                  <div>Around {formatDate(next.target_date)}</div>
+                  <div>Target: around {formatDate(next.target_date)}</div>
                 </div>
                 <div className="d-flex align-items-center gap-2 flex-wrap">
                   <Chip tone={STATUS[next.status]?.tone}>{STATUS[next.status]?.label}</Chip>
-                  <Link
-                    to={`/appointments/new?contact=${next.id}`}
-                    className="mc-btn mc-btn-light mc-btn-sm"
-                  >
-                    Book this visit
+                  <Link to={`/appointments/new?contact=${next.id}`} className="mc-btn mc-btn-sm mc-btn-white">
+                    <Icon name="plus" size={16} /> Book this visit
                   </Link>
                 </div>
+              </div>
+            ) : (
+              <div className="mc-journey-next">
+                <strong>You have completed all eight antenatal visits.</strong>
               </div>
             )}
 
             <div className="mc-journey-bottom d-flex gap-2 flex-wrap">
               <Link to="/appointments" className="mc-btn mc-btn-light mc-btn-sm">
-                My appointments
+                <Icon name="calendar" size={16} /> My appointments
               </Link>
               <Link to="/danger-check" className="mc-btn mc-btn-light mc-btn-sm">
-                Check danger signs
+                <Icon name="alert" size={16} /> Check danger signs
               </Link>
               <Link to="/fund" className="mc-btn mc-btn-light mc-btn-sm">
-                Delivery fund
+                <Icon name="gift" size={16} /> Delivery fund
               </Link>
               <button className="mc-btn mc-btn-light mc-btn-sm" onClick={() => setEditing(true)}>
-                Change dates
+                <Icon name="edit" size={16} /> Edit due date
               </button>
             </div>
           </section>
 
-          <section className="mc-card mt-4">
-            <h2 className="h4">Your antenatal visits</h2>
-            <p className="mc-muted">
-              Kenya's Ministry of Health recommends eight antenatal contacts. These dates are
-              guides worked out from your due date. Your clinic's advice always comes first.
-            </p>
+          <div className="mc-journey-grid">
+            <section className="mc-card">
+              <h2 className="h4">Your antenatal visits</h2>
+              <p className="mc-muted">
+                Kenya's Ministry of Health recommends eight antenatal contacts. These dates are
+                guides worked out from your due date. Your clinic's advice always comes first.
+              </p>
 
-            <ol className="mc-timeline">
-              {contacts.map((c) => {
-                const s = STATUS[c.status] ?? STATUS.upcoming;
-                return (
-                  <li key={c.id} className={`mc-visit is-${c.status}`}>
-                    <span className="mc-visit-num">{c.number}</span>
-                    <div>
-                      <h3>
-                        {c.number === 1 ? "By week" : "Around week"} {c.target_week}
-                      </h3>
-                      <p>
-                        {c.attended_on
-                          ? `Attended ${formatDate(c.attended_on)}`
-                          : `Around ${formatDate(c.target_date)}`}
-                      </p>
-                    </div>
-                    <div className="mc-visit-actions">
-                      <Chip tone={s.tone}>{s.label}</Chip>
-                      {c.status !== "attended" && (
-                        <>
-                          <Link
-                            to={`/appointments/new?contact=${c.id}`}
-                            className="mc-btn mc-btn-ghost mc-btn-sm"
-                          >
-                            Book
-                          </Link>
-                          <button
-                            className="mc-btn mc-btn-ghost mc-btn-sm"
-                            disabled={busyId === c.id}
-                            onClick={() => markAttended(c)}
-                          >
-                            {busyId === c.id ? "Saving…" : "I attended"}
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
+              <ol className="mc-timeline">
+                {contacts.map((c) => {
+                  const s = STATUS[c.status] ?? STATUS.upcoming;
+                  return (
+                    <li key={c.id} className={`mc-visit is-${c.status}`}>
+                      <span className="mc-visit-num">{c.number}</span>
+                      <div>
+                        <h3>
+                          Visit {c.number} · {c.number === 1 ? "by" : "around"} week {c.target_week}
+                        </h3>
+                        <p>
+                          {c.attended_on
+                            ? `Attended ${formatDate(c.attended_on)}`
+                            : `Around ${formatDate(c.target_date)}`}
+                        </p>
+                      </div>
+                      <div className="mc-visit-actions">
+                        <Chip tone={c.status === "overdue" ? "red" : s.tone}>{s.label}</Chip>
+                        {c.status !== "attended" && (
+                          <>
+                            <Link
+                              to={`/appointments/new?contact=${c.id}`}
+                              className="mc-btn mc-btn-ghost mc-btn-sm"
+                            >
+                              Book visit
+                            </Link>
+                            <button
+                              className="mc-btn mc-btn-ghost mc-btn-sm"
+                              disabled={busyId === c.id}
+                              onClick={() => markAttended(c)}
+                            >
+                              {busyId === c.id ? "Saving…" : "I attended"}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+
+            <aside className="mc-tip">
+              <h2>Plan ahead</h2>
+              <p>
+                Saving a little at a time makes delivery day less stressful. Set a goal and share
+                the link with family and friends.
+              </p>
+              <Link to="/fund" className="mc-btn mc-btn-primary mc-btn-sm">
+                Open my delivery fund
+              </Link>
+            </aside>
+          </div>
         </>
       )}
     </div>

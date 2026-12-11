@@ -3,7 +3,7 @@ import { api } from "../api/client";
 import Alert from "../components/Alert";
 import Field from "../components/Field";
 import Loader from "../components/Loader";
-import ProviderAppointmentCard from "../components/ProviderAppointmentCard";
+import ProviderRow from "../components/ProviderRow";
 import SelectField from "../components/SelectField";
 import { useAuth } from "../context/AuthContext";
 import { ACTIVE_STATUSES } from "../utils/constants";
@@ -19,11 +19,12 @@ function buildQuery(filters) {
   return `?${params.toString()}`;
 }
 
-function Tile({ label, value, onClick }) {
+function Tile({ label, value, note, tone, onClick }) {
   const body = (
     <>
-      <strong>{value}</strong>
-      <span>{label}</span>
+      <span className="mc-tile-label">{label}</span>
+      <strong className={tone}>{value}</strong>
+      <span className="mc-tile-note">{note}</span>
     </>
   );
   return onClick ? (
@@ -37,6 +38,7 @@ function Tile({ label, value, onClick }) {
 
 export default function ProviderWorkspace() {
   const { user } = useAuth();
+  const isAdmin = user.role === "admin";
 
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [search, setSearch] = useState("");
@@ -113,51 +115,51 @@ export default function ProviderWorkspace() {
     today: active.filter((a) => a.appointment_date === today).length,
   };
 
-  const facilityNames = [...new Set(all.map((a) => a.facility_name))];
-  const isAdmin = user.role === "admin";
-  const subtitle = isAdmin
-    ? "All facilities"
-    : facilityNames.length === 1
-    ? facilityNames[0]
-    : "Your facility";
-
   const hasFilters = Boolean(
     search || filters.status || filters.date_from || filters.date_to || filters.sort !== "date_asc"
   );
 
   if (loading) return <Loader label="Loading the queue" />;
 
+  const facility = isAdmin ? "All facilities" : user.facility_name;
+
   return (
     <div className="container mc-section">
-      <p className="mc-eyebrow">Provider workspace</p>
-      <h1 className="mb-1">Appointment queue</h1>
-      <p className="mc-muted">{subtitle}</p>
+      <div className="mc-page-head">
+        <p className="mc-eyebrow">Provider workspace · Clinic dashboard</p>
+        <h1>Appointment queue{facility ? ` — ${facility}` : ""}</h1>
+        <p className="mc-muted mb-0">
+          Manage antenatal care visits, confirmations and follow-ups for mothers.
+        </p>
+      </div>
 
+      {!isAdmin && !user.facility_name && (
+        <Alert>
+          Your account is not linked to a facility yet, so no appointments will appear. Ask an
+          administrator to link it.
+        </Alert>
+      )}
       <Alert>{error}</Alert>
       <Alert kind="success">{notice}</Alert>
 
       <div className="mc-tiles">
-        <Tile label="Need confirming" value={counts.needs} onClick={() => showOnly({ status: "pending" })} />
-        <Tile label="Confirmed" value={counts.confirmed} onClick={() => showOnly({ status: "confirmed" })} />
-        <Tile label="Awaiting her reply" value={counts.awaiting} />
-        <Tile
-          label="Today"
-          value={counts.today}
-          onClick={() => showOnly({ date_from: today, date_to: today })}
-        />
+        <Tile label="Need confirming" value={counts.needs} tone="t-berry"
+          note="Pending mother requests" onClick={() => showOnly({ status: "pending" })} />
+        <Tile label="Confirmed" value={counts.confirmed} tone="t-teal"
+          note="Visits scheduled" onClick={() => showOnly({ status: "confirmed" })} />
+        <Tile label="Awaiting her reply" value={counts.awaiting} tone="t-amber"
+          note="Suggested new dates" />
+        <Tile label="Today's visits" value={counts.today} tone="t-indigo"
+          note="Mothers expected today"
+          onClick={() => showOnly({ date_from: today, date_to: today })} />
       </div>
 
       <section className="mc-card mb-4" aria-label="Filters">
         <div className="row g-2">
           <div className="col-lg-4">
-            <Field
-              label="Search by name or phone"
-              name="search"
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Name, username or phone"
-            />
+            <Field label="Search by name or phone" name="search" type="search"
+              value={search} onChange={(e) => setSearch(e.target.value)}
+              placeholder="Name, username or phone" />
           </div>
           <div className="col-6 col-lg-2">
             <SelectField label="Status" name="status" value={filters.status} onChange={updateFilter}>
@@ -192,11 +194,6 @@ export default function ProviderWorkspace() {
         )}
       </section>
 
-      <p className="mc-muted mb-3">
-        Showing {list.results.length} of {list.count}
-        {list.count > 100 && " (the first 100, so narrow the filters to see the rest)"}
-      </p>
-
       {list.results.length === 0 ? (
         <div className="mc-card text-center">
           {hasFilters ? (
@@ -209,25 +206,40 @@ export default function ProviderWorkspace() {
           ) : (
             <>
               <h2 className="h4">No appointments yet</h2>
-              <p className="mc-muted mb-0">
-                Requests from mothers will appear here. If you expected some, ask an
-                administrator to link your account to a facility.
-              </p>
+              <p className="mc-muted mb-0">Requests from mothers will appear here.</p>
             </>
           )}
         </div>
       ) : (
-        <div className="row g-3">
-          {list.results.map((a) => (
-            <div className="col-lg-6" key={a.id}>
-              <ProviderAppointmentCard
-                appointment={a}
-                showFacility={isAdmin}
-                onChanged={handleChanged}
-              />
-            </div>
-          ))}
-        </div>
+        <section className="mc-card mc-card-flush">
+          <div className="mc-table-wrap">
+            <table className="mc-table mc-queue">
+              <thead>
+                <tr>
+                  <th scope="col">Mother</th>
+                  <th scope="col">Stage</th>
+                  <th scope="col">Date &amp; time</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" className="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.results.map((a) => (
+                  <ProviderRow
+                    key={a.id}
+                    appointment={a}
+                    showFacility={isAdmin}
+                    onChanged={handleChanged}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="mc-queue-foot">
+            Showing {list.results.length} of {list.count} appointments
+            {list.count > 100 && " (the first 100, so narrow the filters to see the rest)"}
+          </div>
+        </section>
       )}
     </div>
   );

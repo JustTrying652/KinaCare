@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, fieldErrors } from "../api/client";
 import Alert from "../components/Alert";
-import Chip from "../components/Chip";
 import ContributeForm from "../components/ContributeForm";
 import Field from "../components/Field";
 import Loader from "../components/Loader";
 import { useAuth } from "../context/AuthContext";
 import { formatDate, formatKES } from "../utils/format";
 
-const TX_TONE = { success: "teal", pending: "amber", failed: "red", cancelled: "red", timeout: "red" };
 const TX_LABEL = {
   success: "Received", pending: "Waiting", failed: "Failed",
   cancelled: "Cancelled", timeout: "Timed out",
+};
+const TX_CLASS = {
+  success: "mc-status-success", pending: "mc-status-pending",
+  failed: "mc-status-bad", cancelled: "mc-status-bad", timeout: "mc-status-bad",
 };
 
 function GoalForm({ fund, onSaved, onCancel }) {
@@ -121,16 +123,20 @@ export default function DeliveryFund() {
 
   return (
     <div className="container mc-section">
+      <div className="mc-page-head">
+        <p className="mc-eyebrow">Savings &amp; community fund</p>
+        <h1>My delivery fund</h1>
+      </div>
+
       <Alert>{error}</Alert>
 
-      <div className="row g-4">
-        <div className="col-lg-7">
+      <div className="mc-fund-grid">
+        <div className="d-grid gap-4">
           <section className="mc-card">
-            <p className="mc-eyebrow">Delivery fund</p>
-            <div className="mc-fund-raised">{formatKES(fund.raised)}</div>
+            <div className="mc-fund-raised">{formatKES(fund.raised)} raised</div>
             <p className="mc-muted">
-              raised of {formatKES(fund.goal_amount)} · {fund.supporters}{" "}
-              {fund.supporters === 1 ? "contribution" : "contributions"}
+              of {formatKES(fund.goal_amount)} goal · {fund.progress}% complete ·{" "}
+              {fund.supporters} {fund.supporters === 1 ? "contribution" : "contributions"}
             </p>
             <div
               className="mc-meter"
@@ -142,56 +148,68 @@ export default function DeliveryFund() {
             >
               <span style={{ width: `${fund.progress}%` }} />
             </div>
-
-            <h2 className="h6 mt-4">Share this link</h2>
-            <div className="mc-share">
-              <input className="mc-input" readOnly value={link} aria-label="Fund link"
-                onFocus={(e) => e.target.select()} />
-              <button className="mc-btn mc-btn-ghost" onClick={copy}>
-                {copied ? "Copied" : "Copy"}
-              </button>
-              <a className="mc-btn mc-btn-primary" href={whatsapp} target="_blank" rel="noreferrer">
-                WhatsApp
-              </a>
-            </div>
             <button className="mc-btn mc-btn-ghost mc-btn-sm mt-3" onClick={() => setEditing(true)}>
               Change goal
             </button>
           </section>
 
-          <section className="mc-card mt-4">
-            <h2 className="h5">Contributions</h2>
-            {transactions.length === 0 ? (
-              <p className="mc-muted mb-0">Nothing yet. Share your link to get started.</p>
-            ) : (
-              <ul className="mc-tx-list">
-                {transactions.map((t) => (
-                  <li key={t.id}>
-                    <div>
-                      <strong>{t.contributor_name}</strong>
-                      <div className="mc-muted small">
-                        {formatDate(t.created_at.slice(0, 10))}
-                        {t.mpesa_receipt ? ` · ${t.mpesa_receipt}` : ""}
-                      </div>
-                    </div>
-                    <div className="text-end">
-                      <div>{formatKES(t.amount)}</div>
-                      <Chip tone={TX_TONE[t.status]}>{TX_LABEL[t.status]}</Chip>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
+          <section className="mc-card">
+            <h2 className="h5">Share with family &amp; friends</h2>
+            <div className="mc-share">
+              <input className="mc-input" readOnly value={link} aria-label="Fund link"
+                onFocus={(e) => e.target.select()} />
+              <button className="mc-btn mc-btn-ghost" onClick={copy}>
+                {copied ? "Copied" : "Copy link"}
+              </button>
+            </div>
+            <a className="mc-btn mc-btn-whatsapp mc-btn-block mt-3" href={whatsapp}
+              target="_blank" rel="noreferrer">
+              Share on WhatsApp
+            </a>
+            <p className="mc-hint mt-3 mb-0">
+              Invite family, friends or your chama to contribute by M-Pesa. Every small gift helps.
+            </p>
           </section>
         </div>
 
-        <div className="col-lg-5">
-          <section className="mc-card">
-            <h2 className="h5">Add to your own fund</h2>
-            <ContributeForm token={fund.token} defaultName={user.first_name} onPaid={load} />
-          </section>
-        </div>
+        <section className="mc-card">
+          <div className="d-flex justify-content-between align-items-center mb-3">
+            <h2 className="h5 mb-0">Add to your delivery fund</h2>
+            <span className="mc-mpesa-tag">M-PESA</span>
+          </div>
+          <ContributeForm token={fund.token} defaultName={user.first_name} onPaid={load} />
+        </section>
       </div>
+
+      <section className="mc-card mt-4">
+        <h2 className="h5">Recent contributions</h2>
+        {transactions.length === 0 ? (
+          <p className="mc-muted mb-0">Nothing yet. Share your link to get started.</p>
+        ) : (
+          <div className="mc-table-wrap">
+            <table className="mc-table">
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Date</th>
+                  <th scope="col" className="num">Amount</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {transactions.map((t) => (
+                  <tr key={t.id}>
+                    <td>{t.contributor_name}</td>
+                    <td>{formatDate(t.created_at.slice(0, 10))}</td>
+                    <td className="num">{formatKES(t.amount)}</td>
+                    <td className={TX_CLASS[t.status]}>{TX_LABEL[t.status]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

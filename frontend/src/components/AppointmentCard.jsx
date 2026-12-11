@@ -4,6 +4,7 @@ import { ACTIVE_STATUSES, STATUS_TONE } from "../utils/constants";
 import { addDaysISO, formatDate, formatTime, todayISO } from "../utils/format";
 import Alert from "./Alert";
 import Chip from "./Chip";
+import Icon from "./Icon";
 
 export default function AppointmentCard({ appointment: a, onChanged }) {
   const [mode, setMode] = useState(null); // null | "reschedule" | "cancel"
@@ -15,6 +16,9 @@ export default function AppointmentCard({ appointment: a, onChanged }) {
   const isActive = ACTIVE_STATUSES.includes(a.status);
   const canChange = isActive && a.appointment_date >= todayISO();
   const hasProposal = a.proposal_status === "pending" && isActive;
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    `${a.facility_name} ${a.facility_location ?? ""}`
+  )}`;
 
   const run = async (action, message) => {
     setBusy(true);
@@ -72,7 +76,22 @@ export default function AppointmentCard({ appointment: a, onChanged }) {
         {formatDate(a.appointment_date)}
         {a.appointment_time ? ` at ${formatTime(a.appointment_time)}` : ""}
       </p>
-      {a.notes && <p className="mc-muted">{a.notes}</p>}
+
+      {(a.facility_location || a.facility_phone) && (
+        <div className="mc-appt-meta">
+          {a.facility_location && (
+            <div>
+              <Icon name="pin" size={16} /> {a.facility_location}
+            </div>
+          )}
+          {a.facility_phone && (
+            <div>
+              <Icon name="phone" size={16} /> {a.facility_phone}
+            </div>
+          )}
+        </div>
+      )}
+      {a.notes && <p className="mc-muted mt-2 mb-0">“{a.notes}”</p>}
 
       <Alert>{error}</Alert>
 
@@ -99,12 +118,30 @@ export default function AppointmentCard({ appointment: a, onChanged }) {
 
       {canChange && !mode && (
         <div className="mc-appt-actions">
+          <a className="mc-btn mc-btn-ghost mc-btn-sm" href={mapsUrl} target="_blank" rel="noreferrer">
+            Directions
+          </a>
+          {a.facility_phone && (
+            <a
+              className="mc-btn mc-btn-ghost mc-btn-sm"
+              href={`tel:${a.facility_phone.replace(/\s/g, "")}`}
+            >
+              Call clinic
+            </a>
+          )}
           <button className="mc-btn mc-btn-ghost mc-btn-sm" onClick={() => setMode("reschedule")}>
             Reschedule
           </button>
           <button className="mc-btn mc-btn-ghost mc-btn-sm" onClick={() => setMode("cancel")}>
             Cancel
           </button>
+        </div>
+      )}
+
+      {a.status === "confirmed" && !mode && (
+        <div className="mc-note mt-3">
+          <strong>What to bring:</strong> your Mother and Child Health booklet, your ID and any
+          health insurance card.
         </div>
       )}
 

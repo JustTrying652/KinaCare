@@ -3,7 +3,7 @@ from rest_framework import serializers
 
 from facilities.models import Facility
 from pregnancy.models import ANCContact
-
+from pregnancy.rules import gestation_days
 from .models import Appointment, AppointmentEvent
 
 
@@ -20,16 +20,21 @@ class AppointmentEventSerializer(serializers.ModelSerializer):
 
 class AppointmentSerializer(serializers.ModelSerializer):
     facility_name = serializers.CharField(source="facility.name", read_only=True)
+    facility_location = serializers.CharField(source="facility.location", read_only=True)
+    facility_phone = serializers.CharField(source="facility.phone", read_only=True)
     mother_name = serializers.SerializerMethodField()
     mother_phone = serializers.CharField(source="mother.phone_number", read_only=True)
     visit_type_label = serializers.CharField(source="get_visit_type_display", read_only=True)
     status_label = serializers.CharField(source="get_status_display", read_only=True)
+    anc_visit_number = serializers.SerializerMethodField()
+    gestational_weeks = serializers.SerializerMethodField()
 
     class Meta:
         model = Appointment
         fields = [
             "id", "mother_name", "mother_phone",
-            "facility", "facility_name", "anc_contact",
+            "facility", "facility_name", "facility_location", "facility_phone",
+            "anc_contact", "anc_visit_number", "gestational_weeks",
             "visit_type", "visit_type_label",
             "appointment_date", "appointment_time", "notes",
             "status", "status_label",
@@ -39,6 +44,16 @@ class AppointmentSerializer(serializers.ModelSerializer):
 
     def get_mother_name(self, obj):
         return obj.mother.get_full_name() or obj.mother.username
+
+    def get_anc_visit_number(self, obj):
+        return obj.anc_contact.number if obj.anc_contact_id else None
+
+    def get_gestational_weeks(self, obj):
+        profile = getattr(obj.mother, "pregnancy", None)
+        if profile is None:
+            return None
+        days = gestation_days(profile.due_date, timezone.localdate())
+        return max(0, days) // 7
 
 
 class AppointmentDetailSerializer(AppointmentSerializer):
