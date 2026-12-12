@@ -17,5 +17,9 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+    rules: {
+      // Loading data when a page opens is the normal pattern in this app.
+      'react-hooks/set-state-in-effect': 'off',
+    },
   },
 ])
